@@ -34,8 +34,14 @@ class PgVectorStore(IVectorStore):
         return {r[0] for r in self.pool.conn().execute(f"SELECT id FROM {self.table}")}
 
     def build_index(self) -> None:
-        """Tạo chỉ mục HNSW cosine (gọi sau khi nạp xong)."""
-        self.pool.conn().execute(
+        """Tạo chỉ mục HNSW cosine (gọi sau khi nạp xong).
+
+        Tắt worker song song: container Docker chỉ có 64MB /dev/shm, worker song song sẽ báo DiskFull.
+        """
+        c = self.pool.conn()
+        c.execute("SET maintenance_work_mem = '1GB'")
+        c.execute("SET max_parallel_maintenance_workers = 0")
+        c.execute(
             f"CREATE INDEX IF NOT EXISTS {self.table}_hnsw ON {self.table} "
             "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 128)"
         )
