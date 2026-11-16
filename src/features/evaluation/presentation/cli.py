@@ -103,7 +103,7 @@ def report() -> None:
           f"\n## Truy hồi — toàn bộ {len(queries)} câu test (chỉ pipeline đã chạy đủ)\n", rp.to_markdown([r for r in full if r['n'] >= 0.95 * len(queries)]),
           f"\n## Truy hồi — tập con {SUBSET_N} câu (seed {SEED}), so được mọi pipeline (cột n = số câu đã có kết quả)\n", rp.to_markdown(sub),
           "\n## Kiểm định chênh lệch MRR@10 (paired bootstrap 10.000 lần, seed 42)\n",
-          "Toàn bộ 788 câu:\n\n", rp.to_markdown(rp.significance_rows(FULL_PAIRS, qrels, set(queries))),
+          "Toàn bộ 788 câu:\n\n", rp.to_markdown([r for r in rp.significance_rows(FULL_PAIRS, qrels, set(queries)) if r["n"] >= 0.95 * len(queries)]),
           "\nTập con 150 câu (so các pipeline gọi LLM với P4):\n\n",
           rp.to_markdown(rp.significance_rows(SUB_PAIRS, qrels, set(_subset(list(queries), SUBSET_N)))),
           "\n## Thí nghiệm chunking (788 câu) — cấu trúc điều→khoản (P3/P4) vs nguyên điều vs cửa sổ 256 từ\n",

@@ -61,6 +61,8 @@ dump("chunking", chunk, "reports/bench/{P3,P4,C_*}.jsonl")
 sig = []
 for scope, pairs, ids in (("788 câu", FULL_PAIRS, set(queries)), ("150 câu", SUB_PAIRS, sub)):
     for r in rp.significance_rows(pairs, qrels, ids):
+        if scope == "788 câu" and r["n"] < 0.95 * len(queries):
+            continue  # cặp chưa chạy đủ 788 câu thì chỉ báo ở phạm vi 150 câu
         lo, hi = (float(x) for x in r["CI95"].strip("[]").split(","))
         a, b = r["so sánh"].split(" → ")
         sig.append({"scope": scope, "comparison": f"{LABEL[a]} → {LABEL[b]}", "n": r["n"], "delta": r["ΔMRR@10"],
