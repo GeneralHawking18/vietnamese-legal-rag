@@ -230,6 +230,50 @@ class AgenticRouterPipeline(IRagPipeline):
 
 
 @dataclass
+class GraphExpansionPipeline(IRagPipeline):
+    """P10 — GraphRAG trên đồ thị trích dẫn: hybrid → lấy điều hạt giống → thêm điều kề trên đồ thị → rerank.
+
+    Attributes:
+        kit (SearchKit): Bộ tìm kiếm (sparse phải có thuộc tính `chunks`).
+        graph (dict[str, list[str]]): Mã điều → điều kề.
+        seeds (int): Số điều hạt giống lấy từ hybrid.
+        max_neighbors (int): Số điều kề tối đa được thêm.
+        chunks_per_article (int): Số chunk tối đa của mỗi điều kề.
+    """
+
+    kit: SearchKit
+    graph: dict
+    seeds: int = 10
+    max_neighbors: int = 30
+    chunks_per_article: int = 3
+    name: str = "P10_graph"
+    _by_article: dict = field(default_factory=dict, repr=False)
+
+    def chunks_of(self, article_id: str) -> list[RetrievedChunk]:
+        """Chunk của một điều (lập chỉ mục lười từ danh sách chunk của BM25)."""
+        if not self._by_article:
+            for c in self.kit.sparse.chunks:
+                self._by_article.setdefault(c.article_id, []).append(c)
+        return [RetrievedChunk(c, 0.0) for c in self._by_article.get(article_id, [])[: self.chunks_per_article]]
+
+    def retrieve(self, query: str) -> RetrievalResult:
+        """Mở rộng ứng viên theo đồ thị rồi để reranker quyết định."""
+        cands = self.kit.hybrid(query)
+        seeds = RetrievalResult(cands).top_articles(self.seeds)
+        have = {rc.chunk.article_id for rc in cands}
+        added: list[str] = []
+        for s in seeds:
+            for nb in self.graph.get(s, []):
+                if nb not in have and nb not in added:
+                    added.append(nb)
+            if len(added) >= self.max_neighbors:
+                break
+        added = added[: self.max_neighbors]
+        extra = [rc for a in added for rc in self.chunks_of(a)]
+        return RetrievalResult(self.kit.rerank(query, cands + extra), trace={"graph_added": len(added)})
+
+
+@dataclass
 class CustomPipelineRegistry:
     """Danh bạ pipeline theo tên (hiện thực IPipelineRegistry)."""
 

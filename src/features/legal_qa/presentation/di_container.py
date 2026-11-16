@@ -43,6 +43,13 @@ def _raw_llm():
     return ClaudeCliProvider(settings.LLM_MODEL)
 
 
+def _graph():
+    from src.features.legal_qa.ai.rag.graph.custom_citation_graph import load_graph
+
+    path = settings.ARTIFACTS_DIR / "citation_graph.json"
+    return load_graph(path) if path.exists() else {}
+
+
 def _loaded_bm25(path):
     return Bm25sRetriever(path).load()
 
@@ -84,6 +91,7 @@ class LegalQAContainer(containers.DeclarativeContainer):
         "P7_multi_query": providers.Singleton(P.MultiQueryPipeline, kit, llm),
         "P8_corrective": providers.Singleton(P.CorrectivePipeline, kit, llm),
         "P9_agentic": providers.Singleton(P.AgenticRouterPipeline, kit, llm),
+        "P10_graph": providers.Singleton(P.GraphExpansionPipeline, kit, providers.Singleton(_graph)),
     }))
     generator = providers.Singleton(CitedAnswerGenerator, llm)
     retrieve_use_case = providers.Factory(RetrieveUseCase, registry)

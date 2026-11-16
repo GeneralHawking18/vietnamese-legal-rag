@@ -19,10 +19,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 CODE = Path(__file__).read_text(encoding="utf-8")
 GROUP = {"P1_bm25": "Không gọi LLM", "P2_dense": "Không gọi LLM", "P3_hybrid": "Không gọi LLM",
          "P4_hybrid_rerank": "Không gọi LLM", "P5_parent_child": "Không gọi LLM", "P6_hyde": "Gọi LLM",
-         "P7_multi_query": "Gọi LLM", "P8_corrective": "Gọi LLM", "P9_agentic": "Gọi LLM"}
+         "P7_multi_query": "Gọi LLM", "P8_corrective": "Gọi LLM", "P9_agentic": "Gọi LLM", "P10_graph": "Không gọi LLM"}
 LABEL = {"P1_bm25": "P1 BM25", "P2_dense": "P2 Dense", "P3_hybrid": "P3 Hybrid RRF", "P4_hybrid_rerank": "P4 Hybrid + rerank",
          "P5_parent_child": "P5 Parent–child", "P6_hyde": "P6 HyDE", "P7_multi_query": "P7 Multi-query",
-         "P8_corrective": "P8 Corrective", "P9_agentic": "P9 Agentic router",
+         "P8_corrective": "P8 Corrective", "P9_agentic": "P9 Agentic router", "P10_graph": "P10 GraphRAG trích dẫn",
          "C_whole_hybrid": "Nguyên điều · hybrid", "C_fixed256_hybrid": "Cửa sổ 256 từ · hybrid",
          "C_whole_rerank": "Nguyên điều · rerank", "C_fixed256_rerank": "Cửa sổ 256 từ · rerank"}
 

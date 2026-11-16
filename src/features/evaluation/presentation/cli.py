@@ -18,11 +18,11 @@ from src.features.legal_qa.presentation.di_container import LegalQAContainer
 
 app = typer.Typer(no_args_is_help=True)
 ALL = ["P1_bm25", "P2_dense", "P3_hybrid", "P4_hybrid_rerank", "P5_parent_child",
-       "P6_hyde", "P7_multi_query", "P8_corrective", "P9_agentic"]
+       "P6_hyde", "P7_multi_query", "P8_corrective", "P9_agentic", "P10_graph"]
 FULL_PAIRS = [("P1_bm25", "P2_dense"), ("P2_dense", "P3_hybrid"), ("P3_hybrid", "P4_hybrid_rerank"),
               ("P4_hybrid_rerank", "P5_parent_child"), ("P2_dense", "P6_hyde"), ("P4_hybrid_rerank", "P7_multi_query"),
-              ("P4_hybrid_rerank", "P8_corrective"), ("P4_hybrid_rerank", "P9_agentic")]
-SUB_PAIRS = [("P4_hybrid_rerank", p) for p in ["P5_parent_child", "P6_hyde", "P7_multi_query", "P8_corrective", "P9_agentic"]]
+              ("P4_hybrid_rerank", "P8_corrective"), ("P4_hybrid_rerank", "P9_agentic"), ("P4_hybrid_rerank", "P10_graph")]
+SUB_PAIRS = [("P4_hybrid_rerank", p) for p in ["P5_parent_child", "P6_hyde", "P7_multi_query", "P8_corrective", "P9_agentic", "P10_graph"]]
 CHUNK_ROWS = ["P3_hybrid", "C_whole_hybrid", "C_fixed256_hybrid", "P4_hybrid_rerank", "C_whole_rerank", "C_fixed256_rerank"]
 SEED, SUBSET_N, ANSWER_N, MANUAL_N = 42, 150, 50, 30
 
@@ -120,6 +120,21 @@ def report() -> None:
             w.writerow([r["qid"], r["question"], r["answer"], "; ".join(c["article_id"] for c in r["citations"]),
                         r["faithfulness"], r["answer_relevancy"], "", "", ""])
     print((out / "summary.md").read_text(encoding="utf-8"))
+
+
+@app.command("build-graph")
+def build_graph() -> None:
+    """Dựng đồ thị trích dẫn giữa các điều luật (regex, không gọi LLM)."""
+    from collections import Counter
+
+    from src.features.legal_qa.ai.rag.graph.custom_citation_graph import build_citation_graph, save_graph
+    from src.features.legal_qa.ai.rag.loaders.custom_zalo_loader import load_corpus
+
+    g = build_citation_graph(load_corpus(settings.DATA_DIR / "corpus.jsonl"))
+    save_graph(g, settings.ARTIFACTS_DIR / "citation_graph.json")
+    deg = Counter(len(v) for v in g.values())
+    print({"nodes_with_edges": len(g), "edges": sum(len(v) for v in g.values()) // 2,
+           "max_degree": max(deg) if deg else 0})
 
 
 @app.command()
