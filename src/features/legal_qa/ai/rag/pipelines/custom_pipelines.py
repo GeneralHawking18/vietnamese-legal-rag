@@ -18,6 +18,15 @@ CANDIDATES = 50
 FINAL = 30  # đủ để tính Hit@10/MRR@10 ở mức điều sau khi gộp chunk
 
 
+def call_llm(llm: ILLMProvider, prompt: str) -> tuple[str | None, bool]:
+    """Gọi LLM; trả (văn bản, False) hoặc (None, True) nếu lỗi gọi (khác lỗi định dạng)."""
+    try:
+        return llm.complete(prompt, prompts.SYSTEM_VI), False
+    except LLMProviderError as e:
+        logger.warning(f"[LLM] lỗi gọi: {e}")
+        return None, True
+
+
 @dataclass
 class SearchKit:
     """Bộ công cụ tìm kiếm dùng chung cho các pipeline.
@@ -122,12 +131,16 @@ class HydePipeline(IRagPipeline):
     def retrieve(self, query: str) -> RetrievalResult:
         """HyDE; LLM lỗi thì dùng câu hỏi gốc."""
         try:
-            fake = self.llm.complete(prompts.HYDE.format(q=query), prompts.SYSTEM_VI)
+            raw = self.llm.complete(prompts.HYDE.format(q=query), prompts.SYSTEM_VI)
+            fake = "\n".join(l for l in raw.replace("**", "").splitlines() if not l.lstrip().startswith(("*[", "[", "#")))
         except LLMProviderError as e:
             logger.warning(f"[P6] HyDE lỗi, dùng câu gốc: {e}")
-            fake = ""
+            fake, failed = "", True
+        else:
+            failed = False
         cands = self.kit.dense(f"{query}\n{fake}".strip())
-        return RetrievalResult(self.kit.rerank(query, cands), llm_calls=1, trace={"hyde": fake[:500]})
+        return RetrievalResult(self.kit.rerank(query, cands), llm_calls=1,
+                               trace={"hyde": fake[:500], "llm_failed": failed})
 
 
 @dataclass
@@ -141,13 +154,15 @@ class MultiQueryPipeline(IRagPipeline):
     def retrieve(self, query: str) -> RetrievalResult:
         """Multi-query; JSON hỏng thì chỉ dùng câu gốc."""
         variants: list[str] = []
+        raw, failed = call_llm(self.llm, prompts.MULTI_QUERY.format(q=query))
         try:
-            out = parse_json_loose(self.llm.complete(prompts.MULTI_QUERY.format(q=query), prompts.SYSTEM_VI))
+            out = parse_json_loose(raw) if raw is not None else []
             variants = [v for v in out if isinstance(v, str) and v.strip()][:3] if isinstance(out, list) else []
         except LLMProviderError as e:
-            logger.warning(f"[P7] lỗi sinh biến thể: {e}")
+            logger.warning(f"[P7] JSON lỗi: {e}")
         fused = rrf_fuse([self.kit.hybrid(q) for q in [query, *variants]], top_k=CANDIDATES)
-        return RetrievalResult(self.kit.rerank(query, fused), llm_calls=1, trace={"variants": variants})
+        return RetrievalResult(self.kit.rerank(query, fused), llm_calls=1,
+                               trace={"variants": variants, "llm_failed": failed})
 
 
 @dataclass
@@ -164,13 +179,16 @@ class CorrectivePipeline(IRagPipeline):
         first = self.kit.rerank(query, self.kit.hybrid(query))
         top = RetrievalResult(first).top_articles(self.grade_top)
         docs = "\n".join(f"[{a}] {next(rc.chunk.text for rc in first if rc.chunk.article_id == a)[:600]}" for a in top)
+        raw, failed = call_llm(self.llm, prompts.CRAG_GRADE.format(q=query, docs=docs))
         try:
-            g = parse_json_loose(self.llm.complete(prompts.CRAG_GRADE.format(q=query, docs=docs), prompts.SYSTEM_VI))
+            if raw is None:
+                raise LLMProviderError("không gọi được LLM")
+            g = parse_json_loose(raw)
             relevant = [a for a in g.get("relevant", []) if a in top] if isinstance(g, dict) else []
             rewrite = g.get("rewrite") if isinstance(g, dict) else None
         except LLMProviderError as e:
             logger.warning(f"[P8] lỗi chấm: {e}")
-            return RetrievalResult(first, llm_calls=1, trace={"graded": False})
+            return RetrievalResult(first, llm_calls=1, trace={"graded": False, "llm_failed": failed})
         if relevant:
             boosted = [rc for rc in first if rc.chunk.article_id in relevant]
             rest = [rc for rc in first if rc.chunk.article_id not in relevant]
@@ -193,15 +211,18 @@ class AgenticRouterPipeline(IRagPipeline):
     def retrieve(self, query: str) -> RetrievalResult:
         """Định tuyến công cụ; JSON hỏng thì dùng hybrid."""
         tool, q2 = "hybrid", query
+        raw, failed = call_llm(self.llm, prompts.ROUTER.format(q=query))
         try:
-            d = parse_json_loose(self.llm.complete(prompts.ROUTER.format(q=query), prompts.SYSTEM_VI))
+            if raw is None:
+                raise LLMProviderError("không gọi được LLM")
+            d = parse_json_loose(raw)
             if isinstance(d, dict) and d.get("tool") in ("bm25", "dense", "hybrid"):
                 tool, q2 = d["tool"], (d.get("query") or query)
         except LLMProviderError as e:
             logger.warning(f"[P9] router lỗi, dùng hybrid: {e}")
         cands = getattr(self.kit, tool)(q2)
         ranked = self.kit.rerank(query, cands)
-        trace = {"tool": tool, "query": q2, "retried": False}
+        trace = {"tool": tool, "query": q2, "retried": False, "llm_failed": failed}
         if (not ranked or ranked[0].score < self.retry_below) and (tool, q2) != ("hybrid", query):
             fused = rrf_fuse([cands, self.kit.hybrid(query)], top_k=CANDIDATES)
             ranked, trace["retried"] = self.kit.rerank(query, fused), True

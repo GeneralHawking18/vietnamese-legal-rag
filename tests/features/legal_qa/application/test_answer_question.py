@@ -36,3 +36,10 @@ def test_answer_when_json_broken_twice_should_refuse_gracefully():
 def test_retrieve_when_question_blank_should_raise():
     with pytest.raises(EmptyQuestionError):
         make_uc("{}").execute(RetrieveCommand("   "))
+
+
+def test_answer_when_llm_call_fails_should_flag_llm_failed():
+    from src.features.legal_qa.domain.exceptions import LLMProviderError
+    uc = make_uc("x"); uc.generator.llm.complete.side_effect = LLMProviderError("limit")
+    a = uc.execute(RetrieveCommand("hỏi"))
+    assert a.llm_failed and a.refused

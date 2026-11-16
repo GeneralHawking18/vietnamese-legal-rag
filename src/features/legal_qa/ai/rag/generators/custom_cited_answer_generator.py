@@ -27,12 +27,17 @@ class CitedAnswerGenerator(IAnswerGenerator):
             f"[{a.id}] {a.title}\n{' '.join(a.text.split()[: self.max_words])}" for a in articles
         )
         prompt = prompts.ANSWER.format(context=context, q=question)
-        calls = 0
+        calls, failed = 0, False
         for attempt in range(2):
             calls += 1
             try:
-                d = parse_json_loose(self.llm.complete(prompt if attempt == 0 else prompt + "\n\nCHỈ in JSON hợp lệ.",
-                                                       prompts.SYSTEM_VI))
+                raw = self.llm.complete(prompt if attempt == 0 else prompt + "\n\nCHỈ in JSON hợp lệ.", prompts.SYSTEM_VI)
+            except LLMProviderError as e:
+                logger.warning(f"[Generator] gọi LLM lỗi: {e}")
+                failed = True
+                continue
+            try:
+                d = parse_json_loose(raw)
                 if not isinstance(d, dict):
                     raise LLMProviderError("JSON không phải object")
                 cits = [Citation(c.get("article_id", ""), titles.get(c.get("article_id", ""), ""), c.get("quote", ""))
@@ -42,4 +47,4 @@ class CitedAnswerGenerator(IAnswerGenerator):
             except LLMProviderError as e:
                 logger.warning(f"[Generator] lượt {attempt + 1} lỗi: {e}")
         return Answer(text="Xin lỗi, hệ thống chưa tạo được câu trả lời hợp lệ.", citations=[], refused=True,
-                      llm_calls=calls)
+                      llm_calls=calls, llm_failed=failed)

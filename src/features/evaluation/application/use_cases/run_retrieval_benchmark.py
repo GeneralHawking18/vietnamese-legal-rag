@@ -62,5 +62,8 @@ class RunRetrievalBenchmarkUseCase:
         except Exception as e:  # noqa: BLE001 — một câu lỗi không được làm hỏng cả lượt chạy qua đêm
             logger.error(f"[Bench] {pipeline} {qid} lỗi: {type(e).__name__}: {e}")
             return None
+        if r.trace.get("llm_failed"):
+            logger.warning(f"[Bench] {pipeline} {qid}: LLM lỗi, không ghi để chạy lại sau")
+            return None
         return {"qid": qid, "ranked": r.top_articles(top_n), "llm_calls": r.llm_calls,
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 1), "trace": r.trace}

@@ -61,6 +61,9 @@ class RunAnswerEvalUseCase:
         question, gold = command.queries[qid], command.qrels.get(qid, set())
         try:
             a = self.answer.execute(RetrieveCommand(question, pipeline))
+            if a.llm_failed:
+                logger.warning(f"[AnswerEval] {pipeline} {qid}: LLM lỗi, không ghi để chạy lại sau")
+                return None
             scores = {"faithfulness": None, "answer_relevancy": None}
             if command.use_ragas and self.judge and not a.refused:
                 ctx = [f"{x.title}\n{x.text}" for x in self.articles.get_many(list(a.context_ids))]

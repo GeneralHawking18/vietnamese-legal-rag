@@ -118,6 +118,7 @@ class Answer:
     latency_ms: float = 0.0
     context_ids: tuple[str, ...] = ()
     dropped_citations: int = 0
+    llm_failed: bool = False
 
     def validate_citations(self, allowed: set[str]) -> "Answer":
         """Loại trích dẫn không nằm trong context; không còn trích dẫn thì từ chối.

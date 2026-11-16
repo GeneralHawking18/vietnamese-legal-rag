@@ -26,3 +26,10 @@ def test_bench_when_some_done_should_only_run_remaining(tmp_path):
 def test_bench_when_query_raises_should_skip_not_crash(tmp_path):
     ret = MagicMock(); ret.execute.side_effect = RuntimeError("x")
     assert RunRetrievalBenchmarkUseCase(ret, JsonlResultStore(tmp_path)).execute(BenchCommand(["P1"], {"q": "x"})) == {"P1": 0}
+
+
+def test_bench_when_llm_failed_should_not_record(tmp_path):
+    ret = MagicMock(); ret.execute.return_value = RetrievalResult([], trace={"llm_failed": True})
+    store = JsonlResultStore(tmp_path)
+    assert RunRetrievalBenchmarkUseCase(ret, store).execute(BenchCommand(["P6"], {"q": "x"})) == {"P6": 0}
+    assert store.done("P6") == set()

@@ -48,6 +48,7 @@ class BuildReportUseCase:
                 continue
             n = len(rows)
             out.append({"pipeline": p, "n": n,
+                        "n_ragas": sum(r["faithfulness"] is not None for r in rows),
                         "faithfulness": _mean([r["faithfulness"] for r in rows]),
                         "answer_relevancy": _mean([r["answer_relevancy"] for r in rows]),
                         "gold_in_context": round(sum(r["gold_in_context"] for r in rows) / n, 3),

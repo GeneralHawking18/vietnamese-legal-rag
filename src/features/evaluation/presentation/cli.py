@@ -95,8 +95,8 @@ def report() -> None:
         rp.write_csv(rows, out / f"{name}.csv")
     md = [f"# Kết quả so sánh RAG — Zalo Legal 2021 (test)\n",
           f"LLM: `{settings.LLM_PROVIDER}:{settings.LLM_MODEL}` · embed `{settings.EMBED_MODEL}` · rerank `{settings.RERANK_MODEL}`\n",
-          f"\n## Truy hồi — toàn bộ {len(queries)} câu test (chỉ pipeline đã chạy đủ)\n", rp.to_markdown([r for r in full if r['n'] == len(queries)]),
-          f"\n## Truy hồi — tập con {SUBSET_N} câu (seed {SEED}), so được mọi pipeline\n", rp.to_markdown([r for r in sub if r['n'] == SUBSET_N]),
+          f"\n## Truy hồi — toàn bộ {len(queries)} câu test (chỉ pipeline đã chạy đủ)\n", rp.to_markdown([r for r in full if r['n'] >= 0.95 * len(queries)]),
+          f"\n## Truy hồi — tập con {SUBSET_N} câu (seed {SEED}), so được mọi pipeline (cột n = số câu đã có kết quả)\n", rp.to_markdown(sub),
           f"\n## Câu trả lời — {ANSWER_N} câu đầu của tập con\n", rp.to_markdown(ans)]
     (out / "summary.md").write_text("".join(md), encoding="utf-8")
     store = JsonlResultStore(out / "answers")

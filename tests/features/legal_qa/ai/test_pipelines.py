@@ -65,3 +65,12 @@ def test_corrective_when_none_relevant_should_research_with_rewrite():
 def test_registry_unknown_name_raises():
     with pytest.raises(PipelineNotFoundError):
         CustomPipelineRegistry({}).get("P0")
+
+
+def test_llm_call_failure_is_flagged_in_trace():
+    for P in (HydePipeline, MultiQueryPipeline, CorrectivePipeline, AgenticRouterPipeline):
+        assert P(FakeKit(), llm(exc=LLMProviderError("rate limit"))).retrieve("q").trace["llm_failed"] is True
+
+
+def test_json_parse_failure_is_not_flagged_as_llm_failure():
+    assert AgenticRouterPipeline(FakeKit(), llm("rác")).retrieve("q").trace["llm_failed"] is False

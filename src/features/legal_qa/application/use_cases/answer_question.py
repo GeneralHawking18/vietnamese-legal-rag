@@ -58,5 +58,5 @@ class AnswerQuestionUseCase:
         ids = result.top_articles(CONTEXT_ARTICLES)
         answer = self.generator.generate(command.question, self.articles.get_many(ids)).validate_citations(set(ids))
         logger.info(f"[Answer] {command.pipeline} refused={answer.refused} cites={len(answer.citations)}")
-        return replace(answer, pipeline=command.pipeline, llm_calls=answer.llm_calls + result.llm_calls,
+        return replace(answer, pipeline=command.pipeline, llm_failed=answer.llm_failed or bool(result.trace.get("llm_failed")), llm_calls=answer.llm_calls + result.llm_calls,
                        latency_ms=(time.perf_counter() - t0) * 1000, context_ids=tuple(ids))
