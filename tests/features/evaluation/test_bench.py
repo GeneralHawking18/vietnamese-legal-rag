@@ -33,3 +33,11 @@ def test_bench_when_llm_failed_should_not_record(tmp_path):
     store = JsonlResultStore(tmp_path)
     assert RunRetrievalBenchmarkUseCase(ret, store).execute(BenchCommand(["P6"], {"q": "x"})) == {"P6": 0}
     assert store.done("P6") == set()
+
+
+def test_paired_bootstrap_detects_clear_gain_and_no_gain():
+    from src.features.evaluation.domain.significance import paired_bootstrap
+    r = paired_bootstrap([0.0] * 100, [1.0] * 60 + [0.0] * 40, n=2000)
+    assert r["delta"] == pytest.approx(0.6) and r["p"] < 0.01 and r["ci_low"] > 0.4
+    same = paired_bootstrap([0, 1] * 50, [1, 0] * 50, n=2000)
+    assert same["delta"] == 0 and same["p"] > 0.5

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.features.evaluation.domain.metrics import hit_at_k, mrr_at_k, ndcg_at_k, percentile, recall_at_k
+from src.features.evaluation.domain.significance import paired_bootstrap
 
 
 def _mean(xs: list) -> float | None:
@@ -37,6 +38,22 @@ class BuildReportUseCase:
                         "Hit@10": m(hit_at_k, 10), "MRR@10": m(mrr_at_k, 10), "nDCG@10": m(ndcg_at_k, 10),
                         "Recall@5": m(recall_at_k, 5), "p50_ms": round(percentile(lat, 50)),
                         "p95_ms": round(percentile(lat, 95)), "LLM/câu": round(st.mean(r["llm_calls"] for r in rows), 2)})
+        return out
+
+    def significance_rows(self, pairs: list[tuple[str, str]], qrels: dict[str, set[str]], qids: set[str]) -> list[dict]:
+        """Paired bootstrap MRR@10 cho từng cặp (A → B) trên các câu cả hai đều có."""
+        out = []
+        for a, b in pairs:
+            ra = {r["qid"]: r["ranked"] for r in self.bench_store.rows(a) if r["qid"] in qids}
+            rb = {r["qid"]: r["ranked"] for r in self.bench_store.rows(b) if r["qid"] in qids}
+            common = sorted(ra.keys() & rb.keys())
+            if len(common) < 30:
+                continue
+            res = paired_bootstrap([mrr_at_k(ra[q], qrels[q], 10) for q in common],
+                                   [mrr_at_k(rb[q], qrels[q], 10) for q in common])
+            out.append({"so sánh": f"{a} → {b}", "n": len(common), "ΔMRR@10": round(res["delta"], 4),
+                        "CI95": f"[{res['ci_low']:+.3f}, {res['ci_high']:+.3f}]", "p": round(res["p"], 4),
+                        "kết luận": "khác biệt có ý nghĩa" if res["p"] < 0.05 else "chưa đủ bằng chứng"})
         return out
 
     def answer_rows(self, pipelines: list[str]) -> list[dict]:
