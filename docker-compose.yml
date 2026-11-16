@@ -1,0 +1,14 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg16-bookworm
+    environment:
+      POSTGRES_USER: legal
+      POSTGRES_PASSWORD: legal
+      POSTGRES_DB: legal_rag
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    command: postgres -c shared_buffers=1GB -c maintenance_work_mem=2GB
+volumes:
+  pgdata:
