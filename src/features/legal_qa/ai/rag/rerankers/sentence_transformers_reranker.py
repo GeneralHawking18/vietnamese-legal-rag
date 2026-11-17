@@ -16,7 +16,7 @@ class SentenceTransformersReranker(IReranker):
         device (str): Thiết bị chạy.
     """
 
-    def __init__(self, model_name: str, device: str = "mps", max_length: int = 512, batch_size: int = 16) -> None:
+    def __init__(self, model_name: str, device: str = "mps", max_length: int = 512, batch_size: int = 64) -> None:
         self.model = CrossEncoder(model_name, device=device, max_length=max_length)
         self.batch_size = batch_size
 
