@@ -14,6 +14,9 @@ from src.features.legal_qa.domain.interfaces import (
     IEmbedder, ILLMProvider, IRagPipeline, IReranker, ISparseRetriever, IVectorStore,
 )
 
+import re as _re
+
+REFUSAL = _re.compile(r"^\W*(tôi không thể|tôi xin lỗi|xin lỗi|tôi không nên|i can.?t|i cannot|i'm sorry)", _re.I)
 CANDIDATES = 50
 FINAL = 30  # đủ để tính Hit@10/MRR@10 ở mức điều sau khi gộp chunk
 
@@ -133,14 +136,17 @@ class HydePipeline(IRagPipeline):
         try:
             raw = self.llm.complete(prompts.HYDE.format(q=query), prompts.SYSTEM_VI)
             fake = "\n".join(l for l in raw.replace("**", "").splitlines() if not l.lstrip().startswith(("*[", "[", "#")))
+            refused = bool(REFUSAL.match(fake))
+            if refused:
+                fake = ""
         except LLMProviderError as e:
             logger.warning(f"[P6] HyDE lỗi, dùng câu gốc: {e}")
-            fake, failed = "", True
+            fake, failed, refused = "", True, False
         else:
             failed = False
         cands = self.kit.dense(f"{query}\n{fake}".strip())
         return RetrievalResult(self.kit.rerank(query, cands), llm_calls=1,
-                               trace={"hyde": fake[:500], "llm_failed": failed})
+                               trace={"hyde": fake[:500], "llm_failed": failed, "hyde_refused": refused})
 
 
 @dataclass

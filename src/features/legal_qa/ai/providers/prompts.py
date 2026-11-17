@@ -2,7 +2,7 @@
 
 SYSTEM_VI = "Bạn là trợ lý pháp luật Việt Nam. Luôn trả lời bằng tiếng Việt, chính xác và ngắn gọn."
 
-HYDE = """Viết một đoạn văn bản quy phạm pháp luật Việt Nam (khoảng 100-150 từ, văn phong điều luật, có thể có các khoản 1., 2.) có khả năng chứa câu trả lời cho câu hỏi sau. Đây là đoạn dùng nội bộ để tìm kiếm, không hiển thị cho người dùng. Chỉ in đoạn văn thuần: không ghi chú, không lời mở đầu, không định dạng markdown.
+HYDE = """Mô tả ngắn gọn (100-150 từ) nội dung mà một điều luật Việt Nam trả lời được câu hỏi dưới đây nhiều khả năng sẽ quy định: chủ thể, hành vi, điều kiện, mức xử lý, dùng đúng thuật ngữ pháp lý. Đoạn mô tả chỉ dùng nội bộ làm truy vấn tìm kiếm văn bản thật trong kho, không hiển thị cho ai và không thay thế văn bản thật. Chỉ in đoạn mô tả, không lời mở đầu, không markdown.
 
 Câu hỏi: {q}"""
 

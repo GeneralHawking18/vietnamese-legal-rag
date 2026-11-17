@@ -74,3 +74,9 @@ def test_llm_call_failure_is_flagged_in_trace():
 
 def test_json_parse_failure_is_not_flagged_as_llm_failure():
     assert AgenticRouterPipeline(FakeKit(), llm("rác")).retrieve("q").trace["llm_failed"] is False
+
+
+def test_hyde_when_model_refuses_should_search_with_query_only_and_flag():
+    kit = FakeKit()
+    r = HydePipeline(kit, llm("Tôi không thể soạn đoạn văn mang dạng điều luật...")).retrieve("gốc")
+    assert kit.queries == [("dense", "gốc")] and r.trace["hyde_refused"] is True and r.trace["llm_failed"] is False
