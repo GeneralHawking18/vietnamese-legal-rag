@@ -9,6 +9,8 @@ LLM: `claude_cli:haiku` · embed `BAAI/bge-m3` · rerank `BAAI/bge-reranker-v2-m
 | P3_hybrid | 788 | 0.5888 | 0.882 | 0.9327 | 0.717 | 0.7694 | 0.8807 | 43 | 52 | 0 |
 | P4_hybrid_rerank | 788 | 0.7094 | 0.9454 | **0.9734** | 0.8133 | 0.8521 | 0.9435 | 2603 | 3113 | 0 |
 | P5_parent_child | 788 | **0.7259** | **0.948** | 0.967 | **0.824** | **0.8589** | **0.9461** | 1289 | 1482 | 0 |
+| P6_hyde | 788 | 0.7107 | 0.9416 | 0.9619 | 0.8114 | 0.848 | 0.9397 | 65945 | 83408 | 1 |
+| P10_graph | 788 | 0.7094 | 0.9454 | **0.9734** | 0.8132 | 0.852 | 0.9435 | 12902 | 30881 | 0 |
 
 ## Truy hồi — tập con 150 câu (seed 42), so được mọi pipeline (cột n = số câu đã có kết quả)
 | pipeline | n | Hit@1 | Hit@5 | Hit@10 | MRR@10 | nDCG@10 | Recall@5 | p50_ms | p95_ms | LLM/câu |
@@ -22,6 +24,7 @@ LLM: `claude_cli:haiku` · embed `BAAI/bge-m3` · rerank `BAAI/bge-reranker-v2-m
 | P7_multi_query | 150 | 0.7467 | 0.9733 | 0.9933 | 0.8484 | 0.8849 | 0.9733 | 22116 | 24734 | 1 |
 | P8_corrective | 150 | **0.82** | 0.98 | **1.0** | **0.8943** | **0.9209** | 0.98 | 21290 | 25128 | 1 |
 | P9_agentic | 150 | 0.7333 | 0.9667 | 0.98 | 0.8362 | 0.8725 | 0.9667 | 20912 | 25737 | 1 |
+| P10_graph | 150 | 0.7333 | 0.98 | **1.0** | 0.841 | 0.8808 | 0.98 | 13004 | 32035 | 0 |
 
 ## Kiểm định chênh lệch MRR@10 (paired bootstrap 10.000 lần, seed 42)
 Toàn bộ 788 câu:
@@ -32,10 +35,11 @@ Toàn bộ 788 câu:
 | P2_dense → P3_hybrid | 788 | 0.0019 | [-0.020, +0.024] | 0.8626 | chưa đủ bằng chứng |
 | P3_hybrid → P4_hybrid_rerank | 788 | 0.0963 | [+0.077, +0.117] | 0.0 | khác biệt có ý nghĩa |
 | P4_hybrid_rerank → P5_parent_child | 788 | 0.0107 | [-0.002, +0.024] | 0.1062 | chưa đủ bằng chứng |
-| P2_dense → P6_hyde | 150 | 0.0938 | [+0.045, +0.142] | 0.0 | khác biệt có ý nghĩa |
-| P4_hybrid_rerank → P7_multi_query | 150 | 0.0075 | [-0.001, +0.019] | 0.1078 | chưa đủ bằng chứng |
-| P4_hybrid_rerank → P8_corrective | 150 | 0.0533 | [+0.028, +0.082] | 0.0 | khác biệt có ý nghĩa |
-| P4_hybrid_rerank → P9_agentic | 150 | -0.0047 | [-0.023, +0.009] | 0.595 | chưa đủ bằng chứng |
+| P2_dense → P6_hyde | 788 | 0.0964 | [+0.075, +0.118] | 0.0 | khác biệt có ý nghĩa |
+| P4_hybrid_rerank → P10_graph | 788 | -0.0001 | [-0.000, +0.000] | 0.2646 | chưa đủ bằng chứng |
+| P3_hybrid → C_fixed256_hybrid | 788 | 0.0207 | [+0.006, +0.035] | 0.0082 | khác biệt có ý nghĩa |
+| P4_hybrid_rerank → C_fixed256_rerank | 788 | 0.022 | [+0.010, +0.034] | 0.0 | khác biệt có ý nghĩa |
+| P4_hybrid_rerank → C_whole_rerank | 788 | -0.1005 | [-0.121, -0.081] | 0.0 | khác biệt có ý nghĩa |
 
 Tập con 150 câu (so các pipeline gọi LLM với P4):
 
@@ -46,12 +50,17 @@ Tập con 150 câu (so các pipeline gọi LLM với P4):
 | P4_hybrid_rerank → P7_multi_query | 150 | 0.0075 | [-0.001, +0.019] | 0.1078 | chưa đủ bằng chứng |
 | P4_hybrid_rerank → P8_corrective | 150 | 0.0533 | [+0.028, +0.082] | 0.0 | khác biệt có ý nghĩa |
 | P4_hybrid_rerank → P9_agentic | 150 | -0.0047 | [-0.023, +0.009] | 0.595 | chưa đủ bằng chứng |
+| P4_hybrid_rerank → P10_graph | 150 | 0.0 | [+0.000, +0.000] | 1.0 | chưa đủ bằng chứng |
 
 ## Thí nghiệm chunking (788 câu) — cấu trúc điều→khoản (P3/P4) vs nguyên điều vs cửa sổ 256 từ
 | pipeline | n | Hit@1 | Hit@5 | Hit@10 | MRR@10 | nDCG@10 | Recall@5 | p50_ms | p95_ms | LLM/câu |
 |---|---|---|---|---|---|---|---|---|---|---|
 | P3_hybrid | 788 | 0.5888 | 0.882 | 0.9327 | 0.717 | 0.7694 | 0.8807 | 43 | 52 | 0 |
-| P4_hybrid_rerank | 788 | **0.7094** | **0.9454** | **0.9734** | **0.8133** | **0.8521** | **0.9435** | 2603 | 3113 | 0 |
+| C_whole_hybrid | 788 | 0.5533 | 0.8617 | 0.9251 | 0.6832 | 0.7417 | 0.8598 | 113 | 193 | 0 |
+| C_fixed256_hybrid | 788 | 0.6206 | 0.8871 | 0.934 | 0.7377 | 0.7852 | 0.8852 | 144 | 189 | 0 |
+| P4_hybrid_rerank | 788 | 0.7094 | **0.9454** | **0.9734** | 0.8133 | 0.8521 | **0.9435** | 2603 | 3113 | 0 |
+| C_whole_rerank | 788 | 0.6104 | 0.849 | 0.9112 | 0.7127 | 0.7598 | 0.8471 | 3724 | 7628 | 0 |
+| C_fixed256_rerank | 788 | **0.75** | 0.9442 | **0.9734** | **0.8353** | **0.8684** | 0.9423 | 4193 | 5987 | 0 |
 
 ## Câu trả lời — 50 câu đầu của tập con
 | pipeline | n | n_ragas | faithfulness | answer_relevancy | gold_in_context | gold_cited | refusal_rate | citations_dropped/câu | LLM/câu | p50_ms |

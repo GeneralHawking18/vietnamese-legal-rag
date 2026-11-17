@@ -21,7 +21,8 @@ ALL = ["P1_bm25", "P2_dense", "P3_hybrid", "P4_hybrid_rerank", "P5_parent_child"
        "P6_hyde", "P7_multi_query", "P8_corrective", "P9_agentic", "P10_graph"]
 FULL_PAIRS = [("P1_bm25", "P2_dense"), ("P2_dense", "P3_hybrid"), ("P3_hybrid", "P4_hybrid_rerank"),
               ("P4_hybrid_rerank", "P5_parent_child"), ("P2_dense", "P6_hyde"), ("P4_hybrid_rerank", "P7_multi_query"),
-              ("P4_hybrid_rerank", "P8_corrective"), ("P4_hybrid_rerank", "P9_agentic"), ("P4_hybrid_rerank", "P10_graph")]
+              ("P4_hybrid_rerank", "P8_corrective"), ("P4_hybrid_rerank", "P9_agentic"), ("P4_hybrid_rerank", "P10_graph"),
+              ("P3_hybrid", "C_fixed256_hybrid"), ("P4_hybrid_rerank", "C_fixed256_rerank"), ("P4_hybrid_rerank", "C_whole_rerank")]
 SUB_PAIRS = [("P4_hybrid_rerank", p) for p in ["P5_parent_child", "P6_hyde", "P7_multi_query", "P8_corrective", "P9_agentic", "P10_graph"]]
 CHUNK_ROWS = ["P3_hybrid", "C_whole_hybrid", "C_fixed256_hybrid", "P4_hybrid_rerank", "C_whole_rerank", "C_fixed256_rerank"]
 SEED, SUBSET_N, ANSWER_N, MANUAL_N = 42, 150, 50, 30
