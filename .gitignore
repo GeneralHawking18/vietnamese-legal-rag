@@ -1,7 +1,27 @@
+# environments and secrets
 .venv/
-__pycache__/
+venv/
 .env
-artifacts/
-data/raw/
-reports/*/per_query/
+.env*
+!.env.example
+
+# caches
+__pycache__/
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# data, models, indexes, LLM cache (all reproducible, see README)
+data/
+artifacts/
+*.sqlite
+
+# run logs (contain local paths)
+reports/logs/
+reports/*/per_query/
+
+# OS / tools
+.DS_Store
+.superpowers/

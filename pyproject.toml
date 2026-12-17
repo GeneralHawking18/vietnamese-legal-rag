@@ -1,7 +1,7 @@
 [project]
 name = "legal-rag"
 version = "0.1.0"
-description = "Add your description here"
+description = "Vietnamese legal Q&A chatbot and a benchmark of 10 RAG retrieval methods on Zalo AI 2021 Legal Text Retrieval"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
